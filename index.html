@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full bg-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digitales Geographie-Mystery | Denken lernen mit Geographie</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- html2canvas for High-Res JPEG Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0284c7',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbars & Grid Pattern */
+    .bg-grid-pattern {
+      background-size: 24px 24px;
+      background-image: 
+        linear-gradient(to right, rgba(203, 213, 225, 0.4) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 225, 0.4) 1px, transparent 1px);
+    }
+
+    /* Prevent selection during canvas drag */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Custom shadow and card styling */
+    .mystery-card {
+      transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+      touch-action: none;
+    }
+    .mystery-card:hover {
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Connection line SVG styling & interactive delete cursor */
+    .connection-line {
+      stroke-linecap: round;
+      transition: stroke 0.2s, stroke-width 0.2s;
+      pointer-events: stroke !important;
+      cursor: pointer;
+    }
+    .connection-line:hover {
+      stroke: #e11d48 !important;
+      stroke-width: 6px !important;
+      filter: drop-shadow(0 2px 4px rgba(225, 29, 72, 0.4));
+    }
+
+    /* Active connection highlight */
+    .connect-source-node {
+      outline: 3px solid #10b981 !important;
+      outline-offset: 3px;
+      animation: pulse-border 1.5s infinite;
+    }
+
+    @keyframes pulse-border {
+      0% { outline-color: #10b981; }
+      50% { outline-color: #059669; }
+      100% { outline-color: #10b981; }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 overflow-hidden select-none">
+
+  <!-- TOP NAVIGATION & MYSTERY SELECTOR -->
+  <header class="bg-slate-900 text-white shadow-md z-30 flex-shrink-0">
+    <div class="max-w-full px-4 py-2 flex flex-wrap items-center justify-between border-b border-slate-800">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center space-x-3">
+        <div class="bg-sky-500 text-white p-2 rounded-lg font-bold flex items-center justify-center">
+          <i class="fa-solid fa-earth-americas text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">Digitales Geographie-Mystery</h1>
+          <p class="text-xs text-sky-400 font-medium">Denken lernen mit Geographie</p>
+        </div>
+      </div>
+
+      <!-- Mystery Selector Tabs (Mystery 1 to 10) -->
+      <div class="flex items-center space-x-1 my-1 sm:my-0 overflow-x-auto py-1 max-w-full">
+        <button onclick="selectMystery(1)" id="btn-mystery-1" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white shadow-sm hover:bg-sky-500 transition flex-shrink-0">
+          Mystery 1
+        </button>
+        <button onclick="selectMystery(2)" id="btn-mystery-2" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 2
+        </button>
+        <button onclick="selectMystery(3)" id="btn-mystery-3" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 3
+        </button>
+        <button onclick="selectMystery(4)" id="btn-mystery-4" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 4
+        </button>
+        <button onclick="selectMystery(5)" id="btn-mystery-5" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 5
+        </button>
+        <button onclick="selectMystery(6)" id="btn-mystery-6" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 6
+        </button>
+        <button onclick="selectMystery(7)" id="btn-mystery-7" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 7
+        </button>
+        <button onclick="selectMystery(8)" id="btn-mystery-8" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 8
+        </button>
+        <button onclick="selectMystery(9)" id="btn-mystery-9" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 9
+        </button>
+        <button onclick="selectMystery(10)" id="btn-mystery-10" class="mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0">
+          Mystery 10
+        </button>
+      </div>
+
+      <!-- Quick Info / Help Button -->
+      <div class="flex items-center space-x-2">
+        <button onclick="openDidacticModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-md flex items-center gap-1.5 border border-slate-700 transition">
+          <i class="fa-solid fa-chalkboard-user text-sky-400"></i>
+          <span>Didaktische Hinweise</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ALWAYS VISIBLE LEITFRAGE BANNER AT TOP -->
+    <div class="bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex items-center justify-between gap-3 text-amber-100">
+      <div class="flex items-center gap-3 overflow-hidden">
+        <span class="bg-amber-500 text-slate-900 text-xs font-extrabold uppercase px-2.5 py-1 rounded shadow-sm tracking-wider flex-shrink-0">
+          <i class="fa-solid fa-circle-question mr-1"></i> Leitfrage
+        </span>
+        <h2 id="leitfrage-text" class="text-xs sm:text-sm md:text-base font-semibold text-amber-200 truncate">
+          Warum gerät die Lebensgrundlage von Nieves Guitian in Gefahr, obwohl in Europa Elektroautos als umweltfreundlich gelten?
+        </h2>
+      </div>
+      <button onclick="readLeitfrage()" title="Leitfrage vorlesen" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 p-1.5 rounded-md flex-shrink-0 transition flex items-center gap-1 text-xs">
+        <i class="fa-solid fa-volume-high text-amber-400"></i>
+        <span class="hidden sm:inline">Vorlesen</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE CONTENT -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR: CARD STACK & TOOLBAR -->
+    <aside class="w-64 sm:w-72 bg-white border-r border-slate-200 flex flex-col z-20 shadow-md flex-shrink-0">
+      
+      <!-- Card Stack / Drawer Header -->
+      <div class="p-3 border-b border-slate-200 bg-slate-50">
+        <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+          <span><i class="fa-solid fa-layer-group text-sky-600 mr-1.5"></i> Karten-Stapel</span>
+          <span id="card-counter" class="bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full text-[11px] font-semibold">0 / 25</span>
+        </h2>
+
+        <!-- Interactive Stack Visual -->
+        <div onclick="drawCard()" class="relative h-24 bg-slate-100 border-2 border-dashed border-sky-300 rounded-xl p-2 cursor-pointer hover:bg-sky-50/50 transition flex flex-col items-center justify-center group text-center shadow-inner">
+          <div class="absolute inset-0 flex items-center justify-center opacity-10 group-hover:opacity-20 transition">
+            <i class="fa-solid fa-clone text-6xl text-sky-800"></i>
+          </div>
+          <i class="fa-solid fa-hand-pointer text-sky-600 group-hover:scale-110 transition duration-200 mb-1 text-lg"></i>
+          <span class="text-xs font-bold text-sky-900">Nächste Karte ziehen</span>
+          <span class="text-[10px] text-slate-500">Klicke hier, um eine Karte auf das Feld zu legen</span>
+        </div>
+
+        <div class="mt-2 flex gap-1.5">
+          <button onclick="drawAllCards()" class="flex-1 text-[11px] bg-slate-200 hover:bg-slate-300 text-slate-700 py-1 px-2 rounded font-medium transition flex items-center justify-center gap-1">
+            <i class="fa-solid fa-angles-down"></i> Alle aufdecken
+          </button>
+          <button onclick="resetBoard()" class="text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-700 py-1 px-2 rounded font-medium transition flex items-center justify-center gap-1 border border-rose-200">
+            <i class="fa-solid fa-rotate-left"></i> Zurücksetzen
+          </button>
+        </div>
+      </div>
+
+      <!-- TOOLBAR: Creation Tools -->
+      <div class="p-3 border-b border-slate-200 space-y-2">
+        <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Strukturierungs-Werkzeuge</h3>
+        
+        <!-- Add Text Box Button -->
+        <button onclick="addTextNote()" class="w-full text-left bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 p-2 rounded-lg text-xs font-medium flex items-center gap-2 transition shadow-sm">
+          <div class="w-6 h-6 rounded bg-sky-600 text-white flex items-center justify-center text-xs flex-shrink-0">
+            <i class="fa-solid fa-font"></i>
+          </div>
+          <div>
+            <div class="font-semibold">Textfeld / Überschrift</div>
+            <div class="text-[10px] text-sky-600">Kategorien & Überschriften erstellen</div>
+          </div>
+        </button>
+
+        <!-- Add Connection Arrow Button -->
+        <button id="btn-tool-connect" onclick="toggleConnectMode()" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 p-2 rounded-lg text-xs font-medium flex items-center gap-2 transition shadow-sm">
+          <div class="w-6 h-6 rounded bg-emerald-600 text-white flex items-center justify-center text-xs flex-shrink-0">
+            <i class="fa-solid fa-arrow-right-long"></i>
+          </div>
+          <div>
+            <div class="font-semibold" id="connect-btn-title">Pfeil / Linie verbinden</div>
+            <div class="text-[10px] text-emerald-600" id="connect-btn-sub">2 Karten anklicken. Pfeil anklicken = Löschen</div>
+          </div>
+        </button>
+
+        <!-- ARROW VISIBILITY TOGGLE BUTTON -->
+        <button id="btn-toggle-arrows" onclick="toggleArrowVisibility()" class="w-full text-left bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 p-2 rounded-lg text-xs font-medium flex items-center gap-2 transition shadow-sm">
+          <div class="w-6 h-6 rounded bg-indigo-600 text-white flex items-center justify-center text-xs flex-shrink-0" id="arrow-visibility-icon">
+            <i class="fa-solid fa-eye"></i>
+          </div>
+          <div>
+            <div class="font-semibold" id="arrow-visibility-title">Pfeile: Einblenden</div>
+            <div class="text-[10px] text-indigo-600" id="arrow-visibility-sub">Klicke um Pfeil-Sichtbarkeit zu schalten</div>
+          </div>
+        </button>
+
+        <button onclick="removeAllConnections()" class="w-full text-left bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 p-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-trash-can text-rose-500"></i>
+          <span>Alle Pfeile löschen</span>
+        </button>
+      </div>
+
+      <!-- CANVAS ZOOM & PAN CONTROLS -->
+      <div class="p-3 border-b border-slate-200 space-y-2">
+        <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Ansicht & Zoom</h3>
+        <div class="flex items-center justify-between bg-slate-100 p-1.5 rounded-lg border border-slate-200">
+          <button onclick="zoomOut()" class="w-8 h-8 bg-white hover:bg-slate-50 rounded text-slate-700 shadow-sm flex items-center justify-center transition">
+            <i class="fa-solid fa-minus text-xs"></i>
+          </button>
+          <span id="zoom-level" class="text-xs font-bold text-slate-600">100%</span>
+          <button onclick="zoomIn()" class="w-8 h-8 bg-white hover:bg-slate-50 rounded text-slate-700 shadow-sm flex items-center justify-center transition">
+            <i class="fa-solid fa-plus text-xs"></i>
+          </button>
+          <button onclick="resetZoom()" class="px-2 h-8 bg-white hover:bg-slate-50 rounded text-slate-600 text-xs font-medium shadow-sm flex items-center justify-center transition border border-slate-200" title="Zoom zurücksetzen">
+            Reset
+          </button>
+        </div>
+
+        <!-- HIGH-RES JPEG DOWNLOAD BUTTON -->
+        <button onclick="exportAsJpeg()" class="w-full mt-2 bg-slate-900 hover:bg-slate-800 text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition shadow-sm border border-slate-700">
+          <i class="fa-solid fa-file-image text-sky-400"></i>
+          <span>Export als HD-JPEG</span>
+        </button>
+      </div>
+
+      <!-- CARD DIRECTORY LIST -->
+      <div class="flex-1 overflow-y-auto p-3 space-y-1">
+        <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+          <span>Kartenübersicht</span>
+          <i class="fa-solid fa-list-ol text-slate-400"></i>
+        </h3>
+        <div id="card-list-index" class="space-y-1 text-xs">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- INTERACTIVE CANVAS WORKSPACE -->
+    <main id="viewport" class="flex-1 bg-slate-200/80 bg-grid-pattern relative overflow-hidden cursor-grab active:cursor-grabbing">
+      
+      <!-- TRANSFORMABLE CANVAS CONTAINING ALL CARDS AND LINES -->
+      <div id="canvas-container" class="absolute inset-0 origin-top-left transition-transform duration-75" style="transform: translate(0px, 0px) scale(1);">
+        
+        <!-- SVG LAYER FOR DRAWN CONNECTION LINES/ARROWS -->
+        <svg id="svg-connections" class="absolute inset-0 w-[5000px] h-[5000px] pointer-events-none z-30 overflow-visible" style="visibility: visible;">
+          <defs>
+            <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#0284c7" />
+            </marker>
+            <marker id="arrowhead-selected" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#e11d48" />
+            </marker>
+          </defs>
+          <g id="lines-group"></g>
+        </svg>
+
+        <!-- CONTAINER FOR DRAWN CARDS & TEXT NOTES -->
+        <div id="cards-workspace" class="absolute inset-0 w-[5000px] h-[5000px] z-10">
+          <!-- Cards and text notes injected here dynamically -->
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- UNDER CONSTRUCTION OVERLAY MODAL (FOR MYSTERY 3 TO 10) -->
+  <div id="under-construction-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl p-8 max-w-lg w-full text-center shadow-2xl border border-slate-100 relative transform transition-all scale-100">
+      <div class="w-20 h-20 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl shadow-inner">
+        <i class="fa-solid fa-helmet-safety"></i>
+      </div>
+      <h3 id="uc-title" class="text-2xl font-black text-slate-800 mb-2">UNDER CONSTRUCTION</h3>
+      <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+        Dieses Mystery befindet sich derzeit noch in der didaktischen Aufbereitung und Entwicklung. Bitte wähle <strong class="text-sky-700">Mystery 1</strong> oder <strong class="text-sky-700">Mystery 2</strong>, um ein verfügbares Unterrichts-Mystery zu starten.
+      </p>
+      <button onclick="selectMystery(1)" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg shadow-sky-600/30 transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>Zurück zu Mystery 1</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- DIDACTIC GUIDANCE MODAL FOR TEACHERS & STUDENTS -->
+  <div id="didactic-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="p-4 bg-sky-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-graduation-cap text-sky-400 text-xl"></i>
+          <h3 class="font-bold text-base">Denken lernen mit Geographie</h3>
+        </div>
+        <button onclick="closeDidacticModal()" class="text-slate-300 hover:text-white text-lg px-2">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="bg-sky-50 p-3.5 rounded-xl border border-sky-100 text-sky-900">
+          <h4 class="font-bold mb-1 flex items-center gap-1.5 text-sm">
+            <i class="fa-solid fa-lightbulb text-amber-500"></i> Methode: Mystery im Geographieunterricht
+          </h4>
+          <p>Anhand ungeordneter Informationskärtchen lösen Schülerinnen und Schüler in Kleingruppen ein rätselhaftes Problem. Ziel ist das Erfassen komplexer Mensch-Umwelt-Systeme sowie die Förderung des systemischen Denkens und der Urteilskompetenz.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // MYSTERY DATASETS
+    // =========================================================================
+
+    const MYSTERY_1_DATA = {
+      id: 1,
+      title: "Elektroautos & Lithium-Abbau in der Atacama-Wüste",
+      leitfrage: "Warum gerät die Lebensgrundlage von Nieves Guitian in Gefahr, obwohl in Europa Elektroautos als umweltfreundlich gelten?",
+      cards: [
+        { id: 1, text: "Nieves Guitián ist eine indigen-stämmige Alpakazüchterin in den südamerikanischen Anden." },
+        { id: 2, text: "In Europa fördert die Politik den Umstieg von Verbrennermotoren auf Elektrofahrzeuge zur Reduzierung von CO2-Emissionen." },
+        { id: 3, text: "Der Lithium-Ionen-Akkumulator ist die Herzkomponente moderner Elektrofahrzeuge." },
+        { id: 4, text: "Für einen einzigen Akku eines Elektro-Pkw werden etwa 10 bis 15 Kilogramm reines Lithium benötigt." },
+        { id: 5, text: "Mehr als 50% der weltweiten Lithium-Reserven liegen im sogenannten 'Lithium-Dreieck' zwischen Chile, Argentinien und Bolivien." },
+        { id: 6, text: "Der Salar de Atacama ist eines der trockensten Gebiete der Erde mit extremer Verdunstungsrate." },
+        { id: 7, text: "Um Lithium zu gewinnen, wird lithiumhaltige Sole aus tiefliegenden Grundwasserschichten an die Oberfläche gepumpt." },
+        { id: 8, text: "Die Sole verdunstet über viele Monate hinweg in riesigen, flachen Absetzbecken unter direkter Sonneneinstrahlung." },
+        { id: 9, text: "Pro Tonne gewonnenem Lithium verdunsten rund 1,9 Millionen Liter Wasser unwiederbringlich in der Atmosphäre." },
+        { id: 10, text: "Durch das exzessive Abpumpen sinkt der Grundwasserspiegel in den umliegenden Oasen rapide ab." },
+        { id: 11, text: "Feuchtgebiete (Bofedales) und Flussläufe trocknen aus, pflanzliche Nahrung für Lamas und Alpakas stirbt ab." },
+        { id: 12, text: "Die Weidetiere von Nieves Guitián finden nicht mehr genügend Wasser und Nahrung." },
+        { id: 13, text: "Traditionelle Lebensweisen indigener Gemeinschaften werden zerstört; viele Menschen müssen in die Städte abwandern." },
+        { id: 14, text: "Die europäische Automobilindustrie schließt langfristige Lieferverträge mit Förderunternehmen in Südamerika ab." },
+        { id: 15, text: "Der globale Lithiumbedarf hat sich in den letzten Jahren mehr als verdreifacht." },
+        { id: 16, text: "E-Autos verursachen im Fahrbetrieb zwar keine lokalen Abgase, die Rohstoffförderung verlagert Umweltprobleme jedoch in den globalen Süden." },
+        { id: 17, text: "Neben Wasserverbrauch führt der Bergbau zur Belastung des verbleibenden Süßwassers mit Chemikalien." },
+        { id: 18, text: "Chile und Argentinien erhoffen sich durch den Export hohe Steuereinnahmen und wirtschaftliches Wachstum." },
+        { id: 19, text: "Anwohner protestieren zunehmend gegen die Missachtung ihrer Land- und Wasserrechte." },
+        { id: 20, text: "Recyclingquoten für Lithium aus Alt-Akkus sind derzeit weltweit noch sehr gering." },
+        { id: 21, text: "Die Herstellung einer Batteriezelle erfordert zudem Nickel, Kobalt, Graphit und Kupfer." },
+        { id: 22, text: "Das Ökosystem der Salzwüsten beheimatet auch seltene Flamingos, deren Bestand durch den Wasserentzug schrumpft." },
+        { id: 23, text: "Klimaschutzmaßnahmen im globalen Norden können unbeabsichtigte negative soziale und ökologische Folgen im globalen Süden auslösen." },
+        { id: 24, text: "Verbraucher in Europa wissen oft nicht, woher die Rohstoffe in ihren Akkus stammen." },
+        { id: 25, text: "Eine nachhaltige Verkehrswende erfordert nicht nur den Antriebswechsel, sondern auch eine Reduktion des Individualverkehrs." }
+      ]
+    };
+
+    const MYSTERY_2_DATA = {
+      id: 2,
+      title: "Mystery 2",
+      leitfrage: "Warum kann Malika keinen Fisch essen, wenn Abrahim für seine Familie sorgen muss?",
+      cards: [
+        { id: 1, text: "Malika wird die nächsten Wochen in Usbekistan verbringen, wo sie aufgewachsen ist. Vor 4 Jahren ist sie nach Deutschland gezogen, wo sie seitdem Umweltwissenschaften studiert. Der Flug von Frankfurt nach Taschkent, der Hauptstadt Usbekistans, dauert gute sechs Stunden." },
+        { id: 2, text: "Umed aus Chimboy sagt: „Wir können kaum unsere Weizenfelder bewässern. Für die Baumwolle wird über zahllose Kanäle Wasser aus dem Amudarja abgezweigt. Und wenn die Tadschiken den Amudarja noch mehr stauen, könnten wir bald auf dem Trockenen sitzen.“" },
+        { id: 3, text: "Saida erzählt, dass mit dem Baumwollanbau auch viele ökologische Probleme verbunden sind. Es steht nicht genug Wasser zur Verfügung. Trotzdem soll die Anbaufläche noch vergrößert werden. Für die Menschen am Unterlauf der Flüsse bleibt dann nichts mehr übrig." },
+        { id: 4, text: "Urgentsch hat etwas über 150 000 Einwohner und liegt an der turkmenischen Grenze. Östlich von Urgentsch fließt der Amudarja." },
+        { id: 5, text: "Das Krankenhaus von Muinak ist vollkommen überfüllt." },
+        { 
+          id: 6, 
+          image: "images/Bild1_2.png",
+          fallback: "https://waterfootprint.org/media/medialibrary/2015/04/WFPersonal1.png",
+          caption: "Bild 1: Wasserfußabdruck Baumwolle & Jeans"
+        },
+        { 
+          id: 7, 
+          image: "images/Bild2NEU_2.jpg",
+          fallback: "https://placehold.co/400x300/0284c7/ffffff?text=Klimadiagramm+Fergana",
+          caption: "Bild 2: Klimadiagramm Fergana / Usbekistan"
+        },
+        { id: 8, text: "Der Seeboden ist von Trockenrissen gezeichnet. Sandstürme tragen den Salzstaub vom Seeboden auf die Felder, die dadurch unfruchtbar werden." },
+        { id: 9, text: "Zusammen mit den Ländern Kasachstan, Kirgisistan, Tadschikistan und Turkmenistan zählt Usbekistan zur Großregion Zentralasien. Bis zur Unabhängigkeit im Jahr 1991 waren diese Länder Teil der Sowjetunion (UdSSR) und wurden von Moskau aus regiert. Heute sind sie autonom und besitzen eigene Regierungen." },
+        { id: 10, text: "Abdi ist 56 Jahre alt und betreibt in der Nähe der verlassenen Hafenanlage einen Kiosk." },
+        { id: 11, text: "Die Bewässerungskanäle entlang des Syrdarja und des Amudarja stammen zumeist noch aus Zeiten der Sowjetunion. An vielen Stellen sind sie inzwischen marode, sodass Wasser einfach im Boden versickert. Die meisten Kanäle sind außerdem offen, sodass ein Teil des Wassers einfach ungenutzt verdunstet. Ohne Veränderung der Situation ist bald der gesamte Boden versalzen." },
+        { id: 12, text: "Saida studiert Bodenkunde an der Universität in Fergana. In den Semesterferien arbeitet sie für Abrahim als Erntehelferin, um etwas Geld zu verdienen." },
+        { id: 13, text: "Muinak war einst eine blühende Hafenstadt, in der sich zahlreiche Fischer ihren Lebensunterhalt verdienten. Heute ist die Hafenanlage verlassen, der Aralsee verschwunden. Hinterlassen hat er eine Mondlandschaft mit Salzkruste, verfallene Schiffsrümpfe sind als gespenstische Zeugen der Vergangenheit im Sand versunken. Der Regen fehlt. Aber wo soll der auch herkommen, wenn kein Wasser da ist, das verdunsten kann?" },
+        { 
+          id: 14, 
+          image: "images/Bild3_2.jpg",
+          fallback: "https://upload.wikimedia.org/wikipedia/commons/7/77/Emblem_of_Uzbekistan.svg",
+          caption: "Bild 3: Wappen Usbekistans"
+        },
+        { 
+          id: 15, 
+          image: "images/Bild4_2.png",
+          fallback: "https://placehold.co/400x300/0c4a6e/ffffff?text=Hauptexportprodukte+Usbekistans+2015",
+          caption: "Bild 4: Hauptexportprodukte Usbekistans 2015"
+        },
+        {
+          id: 16,
+          text: "Paul arbeitet an der Universität von Urgentsch und leitet dort ein Projekt, das Strategien zur Bewältigung der Wasserproblematik erarbeiten soll. Zum Beispiel experimentiert er gerade mit salzresistenten Weizen- und Maissorten. Auch auf politischer Ebene wird nach Lösungen gesucht. Die Wasserverteilung ist problematisch und die Beziehungen zu Kirgisistan und Tadschikistan sind extrem angespannt."
+        },
+        { id: 7, image: "images/Bild2NEU_2.jpg",
+        caption: "Bild 2: Klimadiagramm Fergana / Usbekistan",
+        },
+        { id: 8, text: "Der Seeboden ist von Trockenrissen gezeichnet. Sandstürme tragen den Salzstaub vom Seeboden auf die Felder, die dadurch unfruchtbar werden." },
+        { id: 9, text: "Zusammen mit den Ländern Kasachstan, Kirgisistan, Tadschikistan und Turkmenistan zählt Usbekistan zur Großregion Zentralasien. Bis zur Unabhängigkeit im Jahr 1991 waren diese Länder Teil der Sowjetunion (UdSSR) und wurden von Moskau aus regiert. Heute sind sie autonom und besitzen eigene Regierungen." },
+        { id: 10, text: "Abdi ist 56 Jahre alt und betreibt in der Nähe der verlassenen Hafenanlage einen Kiosk." },
+        { id: 11, text: "Die Bewässerungskanäle entlang des Syrdarja und des Amudarja stammen zumeist noch aus Zeiten der Sowjetunion. An vielen Stellen sind sie inzwischen marode, sodass Wasser einfach im Boden versickert. Die meisten Kanäle sind außerdem offen, sodass ein Teil des Wassers einfach ungenutzt verdunstet. Ohne Veränderung der Situation ist bald der gesamte Boden versalzen." },
+        { id: 12, text: "Saida studiert Bodenkunde an der Universität in Fergana. In den Semesterferien arbeitet sie für Abrahim als Erntehelferin, um etwas Geld zu verdienen." },
+        { id: 13, text: "Muinak war einst eine blühende Hafenstadt, in der sich zahlreiche Fischer ihren Lebensunterhalt verdienten. Heute ist die Hafenanlage verlassen, der Aralsee verschwunden. Hinterlassen hat er eine Mondlandschaft mit Salzkruste, verfallene Schiffsrümpfe sind als gespenstische Zeugen der Vergangenheit im Sand versunken. Der Regen fehlt. Aber wo soll der auch herkommen, wenn kein Wasser da ist, das verdunsten kann?" },
+        { id: 14, image: "https://www.advantour.com/img/uzbekistan/symbolics/gerb_big.jpg",
+        caption: "Bild 3: Wappen Usbekistans",
+        },
+        { id: 15, image: "images/Bild4_2.png",
+        caption: "Bild 4: Hauptexportprodukte Usbekistans 2015",
+        },
+      {
+        id: 16,
+        text: "Paul arbeitet an der Universität von Urgentsch und leitet dort ein Projekt, das Strategien zur Bewältigung der Wasserproblematik erarbeiten soll. Zum Beispiel experimentiert er gerade mit salzresistenten Weizen- und Maissorten. Auch auf politischer Ebene wird nach Lösungen gesucht. Die Wasserverteilung ist problematisch und die Beziehungen zu Kirgisistan und Tadschikistan sind extrem angespannt."
+      },
+      {
+        id: 17,
+        text: "Die Trinkwasserqualität in Muinak ist miserabel und die Feinstaubbelastung extrem hoch, seit der Aralsee ausgetrocknet ist. Der Wind trägt Sand, Staub und Salz, aber auch hochgiftige Ablagerungen der Düngemittel, die über die Flüsse von den Feldern in den See gelangten, in die Atemwege. Die Krebsrate ist hoch. Herzkreislaufprobleme sind weit verbreitet."
+      },
+      {
+        id: 18,
+        text: "Malikas Onkel Abrahim lebt in einer kleinen Siedlung nördlich von Fergana. Er hat dort eine fünfzig Hektar große Baumwollplantage gepachtet, die ihm und seiner Familie ein bescheidenes Einkommen sichert."
+      },
+      {
+        id: 19,
+        text: "Im Hinblick auf die Nutzungsrechte von Syrdarja und Amudarja kommt es immer wieder zu politischen Spannungen zwischen Usbekistan und seinen Nachbarländern."
+      },
+      {
+        id: 20,
+        text: "Desertifikation ist ein großes Problem in Usbekistan. Um dieses Problem in den Griff zu bekommen, braucht es aber einen ganzheitlichen Lösungsansatz mit vielen verschiedenen Maßnahmen: Errichtung neuer Leitungen und Kanäle (möglichst abgedeckt, um Verdunstungs-verluste zu reduzieren), Umstellung auf weniger wasserintensive Anbauprodukte, Pflanzung von an die Bedingungen angepassten Wäldern."
+      },
+      {
+        id: 21,
+        text: "Tadschikistan will an einem Nebenfluss des Amudarja den Rogundamm bauen und Kirgisistan verhandelt auch gerade über einen Staudamm an einem Nebenfluss des Syrdarja. In Usbekistan ist man nicht so begeistert, wenn der usbekischen Landwirtschaft dann das Wasser fehlt. Andererseits sind Tadschikistan und Kirgisistan auf die Wasserenergie angewiesen, weil die ganzen fossilen Energieträger in Usbekistan lagern."
+      },
+      {
+        id: 22,
+        text: "Malikas Mutter ist in Muinak aufgewachsen, hat die Stadt aber verlassen, bevor Malika geboren wurde."
+      }       
+
+      ]
+    };
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+
+    let currentMystery = 1;
+    let activeMysteryData = MYSTERY_1_DATA;
+    let drawnCardIds = [];
+    let boardElements = []; // { id, type: 'card'|'text', cardId, x, y, text }
+    let connections = []; // { id, fromId, toId }
+
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isPanning = false;
+    let startPanX = 0;
+    let startPanY = 0;
+
+    let isConnectMode = false;
+    let connectSourceId = null;
+
+    let isArrowsVisible = true;
+
+    // DOM References
+    const viewport = document.getElementById('viewport');
+    const container = document.getElementById('canvas-container');
+    const workspace = document.getElementById('cards-workspace');
+    const svgOverlay = document.getElementById('svg-connections');
+    const svgLinesGroup = document.getElementById('lines-group');
+    const cardCounter = document.getElementById('card-counter');
+    const cardIndexList = document.getElementById('card-list-index');
+    const zoomLevelText = document.getElementById('zoom-level');
+    const leitfrageText = document.getElementById('leitfrage-text');
+
+    window.onload = function() {
+      initApp();
+      setupViewportPanning();
+    };
+
+    function initApp() {
+      selectMystery(1);
+    }
+
+    // =========================================================================
+    // VIEWPORT PAN & ZOOM ENGINE
+    // =========================================================================
+
+    function applyTransform() {
+      if (container) {
+        container.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      }
+      if (zoomLevelText) {
+        zoomLevelText.innerText = `${Math.round(scale * 100)}%`;
+      }
+    }
+
+    function zoomIn() {
+      scale = Math.min(scale * 1.2, 3);
+      applyTransform();
+    }
+
+    function zoomOut() {
+      scale = Math.max(scale / 1.2, 0.3);
+      applyTransform();
+    }
+
+    function resetZoom() {
+      scale = 1;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+    }
+
+    function setupViewportPanning() {
+      if (!viewport) return;
+
+      viewport.addEventListener('mousedown', (e) => {
+        if (e.target === viewport || e.target === container || e.target.id === 'cards-workspace' || e.target.id === 'svg-connections') {
+          isPanning = true;
+          startPanX = e.clientX - panX;
+          startPanY = e.clientY - panY;
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isPanning) return;
+        panX = e.clientX - startPanX;
+        panY = e.clientY - startPanY;
+        applyTransform();
+      });
+
+      window.addEventListener('mouseup', () => {
+        isPanning = false;
+      });
+
+      viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1 && (e.target === viewport || e.target === container || e.target.id === 'cards-workspace' || e.target.id === 'svg-connections')) {
+          isPanning = true;
+          startPanX = e.touches[0].clientX - panX;
+          startPanY = e.touches[0].clientY - panY;
+        }
+      });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!isPanning || e.touches.length !== 1) return;
+        panX = e.touches[0].clientX - startPanX;
+        panY = e.touches[0].clientY - startPanY;
+        applyTransform();
+      });
+
+      window.addEventListener('touchend', () => {
+        isPanning = false;
+      });
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+        const newScale = Math.min(Math.max(scale * zoomFactor, 0.3), 3);
+
+        const rect = viewport.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        panX = mouseX - (mouseX - panX) * (newScale / scale);
+        panY = mouseY - (mouseY - panY) * (newScale / scale);
+        scale = newScale;
+
+        applyTransform();
+      }, { passive: false });
+    }
+
+    // =========================================================================
+    // MYSTERY SWITCHING
+    // =========================================================================
+
+    function selectMystery(id) {
+      if (id > 2) {
+        openUnderConstructionModal();
+        return;
+      }
+
+      currentMystery = id;
+      activeMysteryData = (id === 1) ? MYSTERY_1_DATA : MYSTERY_2_DATA;
+
+      // Update Tab Styles
+      for (let i = 1; i <= 10; i++) {
+        const btn = document.getElementById(`btn-mystery-${i}`);
+        if (btn) {
+          if (i === id) {
+            btn.className = "mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white shadow-sm transition flex-shrink-0";
+          } else {
+            btn.className = "mystery-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex-shrink-0";
+          }
+        }
+      }
+
+      if (leitfrageText) {
+        leitfrageText.innerText = activeMysteryData.leitfrage;
+      }
+
+      resetBoard();
+      closeUnderConstructionModal();
+    }
+
+    function openUnderConstructionModal() {
+      const modal = document.getElementById('under-construction-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeUnderConstructionModal() {
+      const modal = document.getElementById('under-construction-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openDidacticModal() {
+      const modal = document.getElementById('didactic-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDidacticModal() {
+      const modal = document.getElementById('didactic-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // CARD DRAWER & BOARD MANAGEMENT
+    // =========================================================================
+
+    function resetBoard() {
+      drawnCardIds = [];
+      boardElements = [];
+      connections = [];
+
+      if (workspace) {
+        workspace.innerHTML = '';
+      }
+
+      updateSvgLines();
+      updateCardCounter();
+      renderCardDirectory();
+      resetConnectMode();
+    }
+
+    function drawCard() {
+      const undrawn = activeMysteryData.cards.filter(c => !drawnCardIds.includes(c.id));
+      if (undrawn.length === 0) {
+        showToast("Alle Kärtchen für dieses Mystery liegen bereits auf dem Feld!", "info");
+        return;
+      }
+
+      const randomIndex = Math.floor(Math.random() * undrawn.length);
+      const card = undrawn[randomIndex];
+
+      drawnCardIds.push(card.id);
+      addCardToBoard(card);
+      updateCardCounter();
+      renderCardDirectory();
+    }
+
+    function drawAllCards() {
+      const undrawn = activeMysteryData.cards.filter(c => !drawnCardIds.includes(c.id));
+      if (undrawn.length === 0) return;
+
+      undrawn.forEach(card => {
+        drawnCardIds.push(card.id);
+        addCardToBoard(card);
+      });
+
+      updateCardCounter();
+      renderCardDirectory();
+    }
+
+    function addCardToBoard(card, targetX, targetY) {
+      const elementId = `card-node-${card.id}`;
+      if (document.getElementById(elementId)) return;
+
+      if (targetX === undefined || targetY === undefined) {
+        const vp = document.getElementById('viewport');
+        if (vp) {
+          const rect = vp.getBoundingClientRect();
+          const count = boardElements.length;
+          targetX = ((rect.width / 2) - panX) / scale - 120 + ((count % 3) * 20 - 20);
+          targetY = ((rect.height / 2) - panY) / scale - 60 + ((count % 3) * 20 - 20);
+        } else {
+          const count = boardElements.length;
+          targetX = 80 + (count % 4) * 270;
+          targetY = 80 + Math.floor(count / 4) * 220;
+        }
+      }
+
+      const posX = targetX;
+      const posY = targetY;
+
+      const boardItem = {
+        id: elementId,
+        type: 'card',
+        cardId: card.id,
+        x: posX,
+        y: posY,
+        text: card.text || card.caption || '',
+        caption: card.caption || ''
+      };
+
+      boardElements.push(boardItem);
+
+      const cardEl = document.createElement('div');
+      cardEl.id = elementId;
+      cardEl.className = 'board-item absolute bg-white border-2 border-sky-400 rounded-xl mystery-card w-64 z-20 flex flex-col overflow-hidden cursor-move shadow-md';
+      cardEl.style.left = `${posX}px`;
+      cardEl.style.top = `${posY}px`;
+
+      const imageContent = card.image ? `
+        <div class="mb-2 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 flex flex-col items-center justify-center">
+          <img src="${card.image}" 
+               alt="${card.caption || 'Mystery Bild'}" 
+               onerror="this.onerror=null; ${card.fallback ? `this.src='${card.fallback}';` : `this.src='https://placehold.co/400x300/e2e8f0/475569?text=Bild+${card.id}';`}" 
+               class="w-full h-auto max-h-52 object-contain" />
+        </div>
+      ` : '';
+
+      const textContent = card.text ? `<div>${card.text}</div>` : '';
+      const captionContent = card.caption ? `<div class="text-[11px] font-semibold text-sky-800 mt-1 italic">${card.caption}</div>` : '';
+
+      cardEl.innerHTML = `
+        <div class="bg-sky-600 text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+          <span class="flex items-center gap-1">
+            <i class="fa-solid fa-note-sticky text-sky-200"></i> Karte #${card.id}
+          </span>
+          <div class="flex items-center gap-1">
+            <button onclick="readCardText('${elementId}')" title="Vorlesen" class="hover:text-amber-300 transition px-1">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+            <button onclick="startConnectFromNode('${elementId}')" title="Pfeil von hier ziehen" class="hover:text-emerald-300 transition px-1">
+              <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+            <button onclick="deleteBoardElement('${elementId}')" title="Karte entfernen" class="hover:text-rose-300 transition px-1">
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3 text-xs text-slate-700 leading-relaxed font-medium">
+          ${imageContent}
+          ${textContent}
+          ${captionContent}
+        </div>
+      `;
+
+      cardEl.addEventListener('click', (e) => {
+        if (isConnectMode) {
+          e.stopPropagation();
+          handleNodeConnectClick(elementId);
+        }
+      });
+
+      workspace.appendChild(cardEl);
+      makeElementDraggable(cardEl, elementId);
+      updateSvgLines();
+    }
+
+    function addTextNote() {
+      const vp = document.getElementById('viewport');
+      let posX = 150;
+      let posY = 150;
+
+      if (vp) {
+        const rect = vp.getBoundingClientRect();
+        posX = ((rect.width / 2) - panX) / scale - 110;
+        posY = ((rect.height / 2) - panY) / scale - 40;
+      }
+
+      const count = boardElements.length;
+      posX += (count % 3) * 15;
+      posY += (count % 3) * 15;
+
+      const elementId = `text-node-${Date.now()}`;
+      const defaultText = "Text eingeben";
+
+      const boardItem = {
+        id: elementId,
+        type: 'text',
+        x: posX,
+        y: posY,
+        text: defaultText
+      };
+
+      boardElements.push(boardItem);
+
+      const textEl = document.createElement('div');
+      textEl.id = elementId;
+      textEl.className = 'board-item absolute bg-amber-100 border-2 border-amber-400 rounded-xl mystery-card p-2.5 z-20 flex flex-col gap-1 cursor-move shadow-md w-56';
+      textEl.style.left = `${posX}px`;
+      textEl.style.top = `${posY}px`;
+
+      textEl.innerHTML = `
+        <div class="flex items-center justify-end gap-1">
+          <button onclick="startConnectFromNode('${elementId}')" title="Pfeil von hier ziehen" class="text-amber-800 hover:text-emerald-700 transition px-1">
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+          <button onclick="deleteBoardElement('${elementId}')" title="Löschen" class="text-amber-800 hover:text-rose-700 transition px-1">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+        <div id="content-${elementId}" class="py-0.5">
+          <input type="text" id="input-${elementId}" value="${defaultText}" 
+                 class="w-full bg-white text-slate-800 font-bold text-sm border-2 border-amber-400 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
+                 onblur="saveTextNote('${elementId}', this.value)" 
+                 onkeydown="if(event.key==='Enter') this.blur()" />
+        </div>
+      `;
+
+      textEl.addEventListener('click', (e) => {
+        if (isConnectMode) {
+          e.stopPropagation();
+          handleNodeConnectClick(elementId);
+        }
+      });
+
+      if (workspace) workspace.appendChild(textEl);
+      makeElementDraggable(textEl, elementId);
+      updateSvgLines();
+
+      const input = document.getElementById(`input-${elementId}`);
+      if (input) {
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 50);
+      }
+
+      showToast("Textfeld erstellt! Tippe deinen Text ein.", "success");
+    }
+
+    function saveTextNote(elementId, textValue) {
+      const trimmed = textValue.trim() || "Text";
+      const item = boardElements.find(e => e.id === elementId);
+      if (item) item.text = trimmed;
+
+      const container = document.getElementById(`content-${elementId}`);
+      if (container) {
+        container.innerHTML = `
+          <div class="font-bold text-sm text-amber-950 px-1 py-0.5 break-words cursor-pointer select-none" 
+               ondblclick="editTextNote('${elementId}')" title="Doppelklick zum Bearbeiten">
+            ${trimmed}
+          </div>
+        `;
+      }
+      updateSvgLines();
+    }
+
+    function editTextNote(elementId) {
+      const item = boardElements.find(e => e.id === elementId);
+      if (!item) return;
+
+      const container = document.getElementById(`content-${elementId}`);
+      if (container) {
+        container.innerHTML = `
+          <input type="text" id="input-${elementId}" value="${item.text}" 
+                 class="w-full bg-white text-slate-800 font-bold text-sm border-2 border-amber-400 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
+                 onblur="saveTextNote('${elementId}', this.value)" 
+                 onkeydown="if(event.key==='Enter') this.blur()" />
+        `;
+        const input = document.getElementById(`input-${elementId}`);
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }
+    }
+
+    function deleteBoardElement(id) {
+      const domEl = document.getElementById(id);
+      if (domEl) domEl.remove();
+
+      boardElements = boardElements.filter(el => el.id !== id);
+      connections = connections.filter(c => c.fromId !== id && c.toId !== id);
+
+      if (id.startsWith('card-node-')) {
+        const cardIdNum = parseInt(id.replace('card-node-', ''));
+        drawnCardIds = drawnCardIds.filter(cId => cId !== cardIdNum);
+        updateCardCounter();
+        renderCardDirectory();
+      }
+
+      updateSvgLines();
+      showToast("Element vom Feld entfernt.");
+    }
+
+    function makeElementDraggable(elmnt, elementId) {
+      let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+
+      elmnt.onmousedown = dragMouseDown;
+      elmnt.ontouchstart = dragMouseDown;
+
+      function dragMouseDown(e) {
+        if (isConnectMode) return;
+        if (e.target.closest('button') || e.target.closest('input')) return;
+
+        e.stopPropagation();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        pos3 = clientX;
+        pos4 = clientY;
+
+        document.onmouseup = closeDragElement;
+        document.onmousemove = elementDrag;
+        document.ontouchend = closeDragElement;
+        document.ontouchmove = elementDrag;
+      }
+
+      function elementDrag(e) {
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+        pos1 = (pos3 - clientX) / scale;
+        pos2 = (pos4 - clientY) / scale;
+        pos3 = clientX;
+        pos4 = clientY;
+
+        const newY = elmnt.offsetTop - pos2;
+        const newX = elmnt.offsetLeft - pos1;
+
+        elmnt.style.top = newY + "px";
+        elmnt.style.left = newX + "px";
+
+        const boardItem = boardElements.find(item => item.id === elementId);
+        if (boardItem) {
+          boardItem.x = newX;
+          boardItem.y = newY;
+        }
+
+        updateSvgLines();
+      }
+
+      function closeDragElement() {
+        document.onmouseup = null;
+        document.onmousemove = null;
+        document.ontouchend = null;
+        document.ontouchmove = null;
+      }
+    }
+
+    // =========================================================================
+    // SVG CONNECTION ARROWS & ARROW VISIBILITY ENGINE
+    // =========================================================================
+
+    function toggleConnectMode() {
+      isConnectMode = !isConnectMode;
+      const btn = document.getElementById('btn-tool-connect');
+      const title = document.getElementById('connect-btn-title');
+
+      if (isConnectMode) {
+        btn.className = "w-full text-left bg-emerald-600 text-white p-2 rounded-lg text-xs font-medium flex items-center gap-2 transition shadow-md border border-emerald-500";
+        if (title) title.innerText = "Modus: 2 Karten anklicken";
+        showToast("Verbindungsmodus: Klicke jetzt auf Karte A, dann auf Karte B.", "info");
+      } else {
+        resetConnectMode();
+      }
+    }
+
+    function resetConnectMode() {
+      isConnectMode = false;
+      if (connectSourceId) {
+        const sourceEl = document.getElementById(connectSourceId);
+        if (sourceEl) sourceEl.classList.remove('connect-source-node');
+      }
+      connectSourceId = null;
+
+      const btn = document.getElementById('btn-tool-connect');
+      const title = document.getElementById('connect-btn-title');
+      if (btn) btn.className = "w-full text-left bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 p-2 rounded-lg text-xs font-medium flex items-center gap-2 transition shadow-sm";
+      if (title) title.innerText = "Pfeil / Linie verbinden";
+    }
+
+    function startConnectFromNode(nodeId) {
+      isConnectMode = true;
+      const btn = document.getElementById('btn-tool-connect');
+      const title = document.getElementById('connect-btn-title');
+      if (btn) btn.className = "w-full text-left bg-emerald-600 text-white p-2 rounded-lg text-xs font-medium flex items-center gap-2 transition shadow-md border border-emerald-500";
+      if (title) title.innerText = "Modus: Zielkarte wählen";
+
+      handleNodeConnectClick(nodeId);
+    }
+
+    function handleNodeConnectClick(nodeId) {
+      if (!connectSourceId) {
+        connectSourceId = nodeId;
+        const el = document.getElementById(nodeId);
+        if (el) el.classList.add('connect-source-node');
+        showToast("Startkarte gewählt! Klicke jetzt auf das Ziel.", "info");
+      } else {
+        if (connectSourceId !== nodeId) {
+          const connId = `conn-${Date.now()}`;
+          connections.push({
+            id: connId,
+            fromId: connectSourceId,
+            toId: nodeId
+          });
+          updateSvgLines();
+          showToast("Pfeilverbindung erfolgreich erstellt!", "success");
+        }
+
+        const prevEl = document.getElementById(connectSourceId);
+        if (prevEl) prevEl.classList.remove('connect-source-node');
+        connectSourceId = null;
+      }
+    }
+
+    // Toggle Arrow Visibility
+    function toggleArrowVisibility() {
+      isArrowsVisible = !isArrowsVisible;
+      if (svgOverlay) {
+        svgOverlay.style.visibility = isArrowsVisible ? 'visible' : 'hidden';
+      }
+
+      const icon = document.getElementById('arrow-visibility-icon');
+      const title = document.getElementById('arrow-visibility-title');
+      const btn = document.getElementById('btn-toggle-arrows');
+
+      if (isArrowsVisible) {
+        if (icon) icon.innerHTML = '<i class="fa-solid fa-eye"></i>';
+        if (title) title.innerText = "Pfeile: Sichbar";
+        if (btn) btn.className = "w-full text-left bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 p-2 rounded-lg text-xs font-medium flex items-center gap-2 transition shadow-sm";
+        showToast("Pfeile sind jetzt sichtbar.", "info");
+      } else {
+        if (icon) icon.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+        if (title) title.innerText = "Pfeile: Verdeckt";
+        if (btn) btn.className = "w-full text-left bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 p-2 rounded-lg text-xs font-medium flex items-center gap-2 transition shadow-sm";
+        showToast("Pfeile ausgeblendet.", "info");
+      }
+    }
+
+    function getEdgeIntersection(fromCX, fromCY, toCX, toCY, width, height) {
+      const dx = toCX - fromCX;
+      const dy = toCY - fromCY;
+
+      if (dx === 0 && dy === 0) return { x: toCX, y: toCY };
+
+      const halfW = (width / 2) + 5;
+      const halfH = (height / 2) + 5;
+
+      const scaleX = halfW / Math.abs(dx);
+      const scaleY = halfH / Math.abs(dy);
+      const factor = Math.min(scaleX, scaleY);
+
+      return {
+        x: toCX - (dx * factor),
+        y: toCY - (dy * factor)
+      };
+    }
+
+    function updateSvgLines() {
+      if (!svgLinesGroup) return;
+      svgLinesGroup.innerHTML = '';
+
+      connections.forEach(conn => {
+        const fromEl = document.getElementById(conn.fromId);
+        const toEl = document.getElementById(conn.toId);
+
+        if (!fromEl || !toEl) return;
+
+        const fromItem = boardElements.find(e => e.id === conn.fromId);
+        const toItem = boardElements.find(e => e.id === conn.toId);
+
+        if (!fromItem || !toItem) return;
+
+        const fromW = fromEl.offsetWidth || 240;
+        const fromH = fromEl.offsetHeight || 100;
+        const toW = toEl.offsetWidth || 240;
+        const toH = toEl.offsetHeight || 100;
+
+        const fcx = fromItem.x + (fromW / 2);
+        const fcy = fromItem.y + (fromH / 2);
+        const tcx = toItem.x + (toW / 2);
+        const tcy = toItem.y + (toH / 2);
+
+        const startPt = getEdgeIntersection(tcx, tcy, fcx, fcy, fromW, fromH);
+        const endPt = getEdgeIntersection(fcx, fcy, tcx, tcy, toW, toH);
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${startPt.x} ${startPt.y} L ${endPt.x} ${endPt.y}`);
+        path.setAttribute('stroke', '#0284c7');
+        path.setAttribute('stroke-width', '4');
+        path.setAttribute('marker-end', 'url(#arrowhead)');
+        path.setAttribute('class', 'connection-line');
+        path.setAttribute('data-id', conn.id);
+
+        path.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteConnection(conn.id);
+        });
+
+        path.addEventListener('mouseenter', () => {
+          path.setAttribute('marker-end', 'url(#arrowhead-selected)');
+        });
+
+        path.addEventListener('mouseleave', () => {
+          path.setAttribute('marker-end', 'url(#arrowhead)');
+        });
+
+        svgLinesGroup.appendChild(path);
+      });
+    }
+
+    function deleteConnection(connId) {
+      connections = connections.filter(c => c.id !== connId);
+      updateSvgLines();
+      showToast("Verbindungspfeil gelöscht.");
+    }
+
+    function removeAllConnections() {
+      if (connections.length === 0) {
+        showToast("Keine Pfeile vorhanden.", "info");
+        return;
+      }
+      connections = [];
+      updateSvgLines();
+      showToast("Alle Pfeile wurden gelöscht.");
+    }
+
+    // =========================================================================
+    // EXPORT & SPEECH SYNTHESIS ENGINE
+    // =========================================================================
+
+    async function exportAsJpeg() {
+      if (boardElements.length === 0) {
+        showToast("Es liegen keine Karten auf dem Feld zum Exportieren.", "info");
+        return;
+      }
+
+      showToast("Exportiere HD-JPEG Bild...", "info");
+
+      const savedScale = scale;
+      const savedPanX = panX;
+      const savedPanY = panY;
+
+      // Temporarily reset pan and zoom for 1:1 pixel rendering
+      scale = 1;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+
+      // Calculate minimal bounding box encompassing all cards and text nodes
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+
+      boardElements.forEach(item => {
+        const el = document.getElementById(item.id);
+        if (el) {
+          const x = item.x;
+          const y = item.y;
+          const w = el.offsetWidth || 256;
+          const h = el.offsetHeight || 120;
+
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x + w > maxX) maxX = x + w;
+          if (y + h > maxY) maxY = y + h;
+        }
+      });
+
+      if (minX === Infinity || minY === Infinity) {
+        minX = 0;
+        minY = 0;
+        maxX = 800;
+        maxY = 600;
+      }
+
+      // Add comfortable padding around the minimal bounding box
+      const padding = 40;
+      const startX = Math.max(0, minX - padding);
+      const startY = Math.max(0, minY - padding);
+      const endX = maxX + padding;
+      const endY = maxY + padding;
+      const cropWidth = Math.max(100, endX - startX);
+      const cropHeight = Math.max(100, endY - startY);
+
+      const fileName = `Geographie_Mystery_${currentMystery}_Netzwerk.jpg`;
+      const targetContainer = document.getElementById('canvas-container');
+
+      let exportedSuccessfully = false;
+
+      // Try primary html2canvas renderer without allowTaint
+      if (typeof html2canvas !== 'undefined' && targetContainer) {
+        try {
+          const canvas = await html2canvas(targetContainer, {
+            x: startX,
+            y: startY,
+            width: cropWidth,
+            height: cropHeight,
+            windowWidth: endX + 200,
+            windowHeight: endY + 200,
+            scale: 2,
+            useCORS: true,
+            allowTaint: false, // Prevents Chrome SecurityError on local files
+            backgroundColor: '#e2e8f0',
+            logging: false
+          });
+
+          if (canvas.toBlob) {
+            canvas.toBlob((blob) => {
+              if (blob) {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = url;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
+                showToast("HD-JPEG Bild erfolgreich gedownloadet!", "success");
+              } else {
+                downloadViaDataUrl(canvas, fileName);
+              }
+            }, 'image/jpeg', 0.95);
+            exportedSuccessfully = true;
+          } else {
+            downloadViaDataUrl(canvas, fileName);
+            exportedSuccessfully = true;
+          }
+        } catch (html2canvasErr) {
+          console.warn("html2canvas blocked in local file context, switching to Native Canvas Fallback:", html2canvasErr);
+        }
+      }
+
+      // Fallback: Pure Native Canvas Rendering Engine (Guaranteed to work locally in Chrome)
+      if (!exportedSuccessfully) {
+        exportWithNativeCanvas(startX, startY, cropWidth, cropHeight, fileName);
+      }
+
+      // Restore user's zoom and pan position
+      scale = savedScale;
+      panX = savedPanX;
+      panY = savedPanY;
+      applyTransform();
+    }
+
+    function exportWithNativeCanvas(startX, startY, cropWidth, cropHeight, fileName) {
+      try {
+        const exportScale = 2; // HD Quality
+        const canvas = document.createElement('canvas');
+        canvas.width = cropWidth * exportScale;
+        canvas.height = cropHeight * exportScale;
+        const ctx = canvas.getContext('2d');
+
+        ctx.scale(exportScale, exportScale);
+        ctx.translate(-startX, -startY);
+
+        // Background
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(startX, startY, cropWidth, cropHeight);
+
+        // Grid pattern
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.4)';
+        ctx.lineWidth = 1;
+        const gridSize = 24;
+        const startGridX = Math.floor(startX / gridSize) * gridSize;
+        const startGridY = Math.floor(startY / gridSize) * gridSize;
+        for (let x = startGridX; x < startX + cropWidth; x += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(x, startY);
+          ctx.lineTo(x, startY + cropHeight);
+          ctx.stroke();
+        }
+        for (let y = startGridY; y < startY + cropHeight; y += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(startX, y);
+          ctx.lineTo(startX + cropWidth, y);
+          ctx.stroke();
+        }
+
+        // Draw Connection Lines (Arrows) if visible
+        if (isArrowsVisible) {
+          connections.forEach(conn => {
+            const fromEl = document.getElementById(conn.fromId);
+            const toEl = document.getElementById(conn.toId);
+            const fromItem = boardElements.find(e => e.id === conn.fromId);
+            const toItem = boardElements.find(e => e.id === conn.toId);
+            if (!fromEl || !toEl || !fromItem || !toItem) return;
+
+            const fromW = fromEl.offsetWidth || 256;
+            const fromH = fromEl.offsetHeight || 100;
+            const toW = toEl.offsetWidth || 256;
+            const toH = toEl.offsetHeight || 100;
+
+            const fcx = fromItem.x + (fromW / 2);
+            const fcy = fromItem.y + (fromH / 2);
+            const tcx = toItem.x + (toW / 2);
+            const tcy = toItem.y + (toH / 2);
+
+            const startPt = getEdgeIntersection(tcx, tcy, fcx, fcy, fromW, fromH);
+            const endPt = getEdgeIntersection(fcx, fcy, tcx, tcy, toW, toH);
+
+            // Draw line
+            ctx.beginPath();
+            ctx.moveTo(startPt.x, startPt.y);
+            ctx.lineTo(endPt.x, endPt.y);
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Draw Arrowhead
+            const angle = Math.atan2(endPt.y - startPt.y, endPt.x - startPt.x);
+            const headLen = 12;
+            ctx.beginPath();
+            ctx.moveTo(endPt.x, endPt.y);
+            ctx.lineTo(endPt.x - headLen * Math.cos(angle - Math.PI / 6), endPt.y - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(endPt.x - headLen * Math.cos(angle + Math.PI / 6), endPt.y - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.fillStyle = '#0284c7';
+            ctx.fill();
+          });
+        }
+
+        // Draw Board Elements (Cards & Text Notes)
+        boardElements.forEach(item => {
+          const el = document.getElementById(item.id);
+          if (!el) return;
+          const w = el.offsetWidth || 256;
+          const h = el.offsetHeight || 100;
+
+          if (item.type === 'card') {
+            // Card Box Shadow
+            drawRoundRect(ctx, item.x + 2, item.y + 4, w, h, 12, 'rgba(0,0,0,0.08)', null, 0);
+
+            // Card Container Body
+            drawRoundRect(ctx, item.x, item.y, w, h, 12, '#ffffff', '#38bdf8', 2);
+
+            // Card Header Bar
+            drawRoundRect(ctx, item.x, item.y, w, 28, { tl: 10, tr: 10, bl: 0, br: 0 }, '#0284c7', null, 0);
+
+            // Header Text
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`Karte #${item.cardId}`, item.x + 10, item.y + 18);
+
+            // Body Text
+            ctx.font = '500 12px Inter, sans-serif';
+            drawWrappedText(ctx, item.text || item.caption || '', item.x + 12, item.y + 46, w - 24, 16, '#334155');
+          } else {
+            // Text Note Shadow & Box
+            drawRoundRect(ctx, item.x + 2, item.y + 4, w, h, 12, 'rgba(0,0,0,0.08)', null, 0);
+            drawRoundRect(ctx, item.x, item.y, w, h, 12, '#fef3c7', '#fbbf24', 2);
+
+            // Note Text
+            ctx.font = 'bold 13px Inter, sans-serif';
+            drawWrappedText(ctx, item.text || '', item.x + 12, item.y + 26, w - 24, 18, '#451a03');
+          }
+        });
+
+        // Trigger Download via Data URL
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("HD-JPEG Bild erfolgreich gedownloadet!", "success");
+      } catch (err) {
+        console.error("Native export failed:", err);
+        showToast("Export im lokalen Browser fehlgeschlagen.", "error");
+      }
+    }
+
+    function drawRoundRect(ctx, x, y, width, height, radius, fillStyle, strokeStyle, strokeWidth) {
+      ctx.beginPath();
+      let rTopLeft = 0, rTopRight = 0, rBottomRight = 0, rBottomLeft = 0;
+      if (typeof radius === 'number') {
+        rTopLeft = rTopRight = rBottomRight = rBottomLeft = radius;
+      } else if (typeof radius === 'object') {
+        rTopLeft = radius.tl || 0;
+        rTopRight = radius.tr || 0;
+        rBottomRight = radius.br || 0;
+        rBottomLeft = radius.bl || 0;
+      }
+
+      ctx.moveTo(x + rTopLeft, y);
+      ctx.lineTo(x + width - rTopRight, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + rTopRight);
+      ctx.lineTo(x + width, y + height - rBottomRight);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - rBottomRight, y + height);
+      ctx.lineTo(x + rBottomLeft, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - rBottomLeft);
+      ctx.lineTo(x, y + rTopLeft);
+      ctx.quadraticCurveTo(x, y, x + rTopLeft, y);
+      ctx.closePath();
+
+      if (fillStyle) {
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+      }
+      if (strokeStyle && strokeWidth > 0) {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = strokeWidth;
+        ctx.stroke();
+      }
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, color) {
+      ctx.fillStyle = color;
+      const words = text.split(' ');
+      let line = '';
+      let currentY = y;
+
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        const metrics = ctx.measureText(testLine);
+        const testWidth = metrics.width;
+        if (testWidth > maxWidth && n > 0) {
+          ctx.fillText(line, x, currentY);
+          line = words[n] + ' ';
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, x, currentY);
+    }
+
+    function downloadViaDataUrl(canvas, fileName) {
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = canvas.toDataURL('image/jpeg', 0.95);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("HD-JPEG Bild erfolgreich gedownloadet!", "success");
+    }
+
+    function readLeitfrage() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(activeMysteryData.leitfrage);
+        utterance.lang = 'de-DE';
+        utterance.rate = 0.95;
+        window.speechSynthesis.speak(utterance);
+        showToast("Lese Leitfrage vor...", "info");
+      } else {
+        showToast("Sprachausgabe wird in diesem Browser nicht unterstützt.", "info");
+      }
+    }
+
+    function readCardText(elementId) {
+      const item = boardElements.find(e => e.id === elementId);
+      if (item && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const textToRead = item.text || item.caption || '';
+        if (textToRead) {
+          const utterance = new SpeechSynthesisUtterance(textToRead);
+          utterance.lang = 'de-DE';
+          utterance.rate = 0.95;
+          window.speechSynthesis.speak(utterance);
+        }
+      }
+    }
+
+    // =========================================================================
+    // UI DIRECTORY & TOAST HELPERS
+    // =========================================================================
+
+    function updateCardCounter() {
+      if (cardCounter) {
+        cardCounter.innerText = `${drawnCardIds.length} / ${activeMysteryData.cards.length}`;
+      }
+    }
+
+    function renderCardDirectory() {
+      if (!cardIndexList) return;
+      cardIndexList.innerHTML = '';
+
+      activeMysteryData.cards.forEach(card => {
+        const isDrawn = drawnCardIds.includes(card.id);
+        const cardTitle = card.text || card.caption || `Karte #${card.id}`;
+        const item = document.createElement('div');
+        item.className = `p-2 rounded border transition flex items-center justify-between text-xs ${
+          isDrawn ? 'bg-sky-50 border-sky-200 text-sky-900 font-medium' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 cursor-pointer'
+        }`;
+
+        item.innerHTML = `
+          <div class="flex items-center gap-2 truncate pr-2">
+            <span class="font-bold px-1.5 py-0.5 rounded text-[10px] ${isDrawn ? 'bg-sky-600 text-white' : 'bg-slate-200 text-slate-700'}">#${card.id}</span>
+            <span class="truncate">${cardTitle}</span>
+          </div>
+          <i class="fa-solid ${isDrawn ? 'fa-check text-sky-600' : 'fa-plus text-slate-400'} text-xs flex-shrink-0"></i>
+        `;
+
+        if (!isDrawn) {
+          item.onclick = () => {
+            drawnCardIds.push(card.id);
+            addCardToBoard(card);
+            updateCardCounter();
+            renderCardDirectory();
+          };
+        }
+
+        cardIndexList.appendChild(item);
+      });
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      const bgColor = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+
+      toast.className = `${bgColor} text-white text-xs px-3.5 py-2 rounded-lg shadow-xl border border-white/20 flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto`;
+      toast.innerHTML = `
+        <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-info'}"></i>
+        <span>${message}</span>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+  </script>
+</body>
+</html>
